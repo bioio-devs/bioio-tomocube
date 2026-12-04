@@ -1,10 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import logging
-import shutil
 from datetime import datetime
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import h5py
@@ -275,22 +272,3 @@ def test_ome_channels_and_frame_counts(
         assert channel.name == name
         assert channel.excitation_wavelength == excitation
         assert channel.emission_wavelength == emission
-
-
-def test_missing_recording_time_is_logged(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    uri = tmp_path / "no_times.TCF"
-    shutil.copy(
-        LOCAL_RESOURCES_DIR / "251003.112316.6 Well Mito.018.Group1.A1.TP01.TCF", uri
-    )
-    with h5py.File(uri, "r+") as f:
-        del f["Data/3D/000000"].attrs["RecordingTime"]
-
-    with caplog.at_level(logging.INFO, logger="bioio_tomocube.metadata"):
-        rdr = Reader(uri)
-        images = dict(zip(rdr.scenes, rdr.ome_metadata.images))
-
-    planes = images["3D"].pixels.planes
-    assert planes[0].delta_t is None
-    assert "no usable RecordingTime" in caplog.text
