@@ -52,6 +52,35 @@ from .conftest import LOCAL_RESOURCES_DIR
                 "Timelapse Interval": timedelta(seconds=901, microseconds=519000),
             },
         ),
+        (
+            "261117.112316.red NA068 lumenoid.001.Group8.C4.S001.TCF",
+            "3DFL/CH0",
+            {
+                "Image Size T": 1,
+                "Imaged By": "Default",
+                "Imaging Datetime": datetime(2026, 11, 17, 11, 23, 19, 833000),
+                "Objective": "40x",
+                "Pixel Size Z": 1.044531226158142,
+                "Pixel Size X": 0.1217217817902565,
+                "Stage Position X": -1.487,
+                "Stage Position Y": 0.443,
+                "Timelapse": False,
+            },
+        ),
+        (
+            "260611.170453.193 test.011.AICS-193 10k 3D.B5.T001P01.TCF",
+            "3DFL/CH1",
+            {
+                "Image Size T": 33,
+                "Imaging Datetime": datetime(2026, 6, 11, 17, 7, 12, 973000),
+                "Objective": "40x",
+                "Pixel Size Z": 1.0416406393051147,
+                "Stage Position X": -0.195,
+                "Stage Position Y": -0.105,
+                "Timelapse": True,
+                "Timelapse Interval": timedelta(seconds=1800, microseconds=407875),
+            },
+        ),
     ],
 )
 def test_tomocube_standard_metadata(

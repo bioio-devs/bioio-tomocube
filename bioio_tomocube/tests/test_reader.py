@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import h5py
 import numpy as np
@@ -235,3 +235,40 @@ def test_ome_planes_carry_frame_times(
     assert pixels.size_t == expected_size_t
     if expected_delta_t is not None:
         assert [p.delta_t for p in pixels.planes] == expected_delta_t
+
+
+@pytest.mark.parametrize(
+    "filename, expected",
+    [
+        (
+            "261117.112316.red NA068 lumenoid.001.Group8.C4.S001.TCF",
+            {
+                "3D": (1, None, None, None),
+                "3DFL/CH0": (1, "FITC", 470, 525),
+            },
+        ),
+        # DataCount in the FL modality group (25) matches neither channel.
+        (
+            "260611.170453.193 test.011.AICS-193 10k 3D.B5.T001P01.TCF",
+            {
+                "3D": (65, None, None, None),
+                "3DFL/CH0": (17, "CH0", 470, 525),
+                "3DFL/CH1": (33, "CH1", 640, 700),
+            },
+        ),
+    ],
+)
+def test_ome_channels_and_frame_counts(
+    filename: str,
+    expected: Dict[str, Tuple[int, Optional[str], Optional[int], Optional[int]]],
+) -> None:
+    rdr = Reader(LOCAL_RESOURCES_DIR / filename)
+    images = dict(zip(rdr.scenes, rdr.ome_metadata.images))
+
+    for scene, (size_t, name, excitation, emission) in expected.items():
+        pixels = images[scene].pixels
+        assert pixels.size_t == len(pixels.planes) == size_t
+        channel = pixels.channels[0]
+        assert channel.name == name
+        assert channel.excitation_wavelength == excitation
+        assert channel.emission_wavelength == emission
