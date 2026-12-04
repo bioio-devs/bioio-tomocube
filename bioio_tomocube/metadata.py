@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -19,6 +20,8 @@ from ome_types.model import (
     UnitsLength,
     UnitsTime,
 )
+
+log = logging.getLogger(__name__)
 
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
@@ -58,6 +61,15 @@ def _frame_times(
             times.append(datetime.strptime(stamp, _TIME_FORMAT) if stamp else None)
         except ValueError:
             times.append(None)
+    missing = times.count(None)
+    if missing:
+        log.info(
+            "%d of %d frames in %s have no usable RecordingTime; "
+            "their planes get no delta_t",
+            missing,
+            n_frames,
+            scene,
+        )
     return times
 
 
