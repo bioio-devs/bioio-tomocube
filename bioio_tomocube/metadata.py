@@ -48,10 +48,12 @@ def frame_count(group: Any) -> int:
     return sum(key.isdigit() for key in group)
 
 
-def _frame_times(f: h5py.File, scene: str, n_frames: int) -> List[Optional[datetime]]:
+def _frame_times(
+    h5file: h5py.File, scene: str, n_frames: int
+) -> List[Optional[datetime]]:
     times: List[Optional[datetime]] = []
     for i in range(n_frames):
-        stamp = attr(f[f"Data/{scene}/{i:06d}"], "RecordingTime")
+        stamp = attr(h5file[f"Data/{scene}/{i:06d}"], "RecordingTime")
         try:
             times.append(datetime.strptime(stamp, _TIME_FORMAT) if stamp else None)
         except ValueError:
@@ -59,11 +61,13 @@ def _frame_times(f: h5py.File, scene: str, n_frames: int) -> List[Optional[datet
     return times
 
 
-def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> Image:
+def _build_image(
+    h5file: h5py.File, scene: str, index: int, refs: Dict[str, Any]
+) -> Image:
     modality = scene.split("/")[0]
-    mod = group_attrs(f[f"Data/{modality}"])
-    n_frames = frame_count(f[f"Data/{scene}"])
-    times = _frame_times(f, scene, n_frames)
+    mod = group_attrs(h5file[f"Data/{modality}"])
+    n_frames = frame_count(h5file[f"Data/{scene}"])
+    times = _frame_times(h5file, scene, n_frames)
     t0 = next((t for t in times if t is not None), None)
 
     planes = []
@@ -79,7 +83,9 @@ def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> 
         "samples_per_pixel": 1,
     }
     if "/" in scene:  # fluorescence channel group carries wavelengths in µm
-        channel = {k.lower(): v for k, v in group_attrs(f[f"Data/{scene}"]).items()}
+        channel = {
+            k.lower(): v for k, v in group_attrs(h5file[f"Data/{scene}"]).items()
+        }
         channel_kwargs["name"] = channel.get("channelname") or scene.split("/")[1]
         for key in ("excitation", "emission"):
             if channel.get(key):
@@ -106,7 +112,7 @@ def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> 
 
     image_kwargs: Dict[str, Any] = {
         "id": f"Image:{index}",
-        "name": attr(f, "Title") or scene,
+        "name": attr(h5file, "Title") or scene,
         "pixels": Pixels(**pixels_kwargs),
         **refs,
     }
@@ -115,12 +121,12 @@ def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> 
     return Image(**image_kwargs)
 
 
-def build_ome(f: h5py.File, scenes: Tuple[str, ...]) -> OME:
+def build_ome(h5file: h5py.File, scenes: Tuple[str, ...]) -> OME:
     """One OME ``Image`` per scene, in order, so ``ome.images[i]`` is ``scenes[i]``."""
     refs: Dict[str, Any] = {}
     ome_kwargs: Dict[str, Any] = {}
 
-    device = group_attrs(f["Info/Device"]) if "Info/Device" in f else {}
+    device = group_attrs(h5file["Info/Device"]) if "Info/Device" in h5file else {}
     magnification = device.get("Magnification")
     if magnification is not None:
         objective = Objective(
@@ -133,12 +139,14 @@ def build_ome(f: h5py.File, scenes: Tuple[str, ...]) -> OME:
         ]
         refs["instrument_ref"] = InstrumentRef(id="Instrument:0")
 
-    user = (attr(f, "UserID") or "").strip()
+    user = (attr(h5file, "UserID") or "").strip()
     if user:
         ome_kwargs["experimenters"] = [
             Experimenter(id="Experimenter:0", user_name=user)
         ]
         refs["experimenter_ref"] = ExperimenterRef(id="Experimenter:0")
 
-    ome_kwargs["images"] = [_build_image(f, s, i, refs) for i, s in enumerate(scenes)]
+    ome_kwargs["images"] = [
+        _build_image(h5file, s, i, refs) for i, s in enumerate(scenes)
+    ]
     return OME(**ome_kwargs)
