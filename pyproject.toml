@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 name = "bioio-tomocube"
 description = "A BioIO reader plugin for Tomocube TCF holotomography files."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "BSD-3-Clause" }
 authors = [
   { email = "brian.whitney@alleninstitute.org", name = "bioio-devs" },
@@ -20,10 +20,10 @@ authors = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Natural Language :: English",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
 ]
 dynamic = ["version"]
 dependencies = [
@@ -64,23 +64,26 @@ zip-safe = false
 include-package-data = true
 
 [tool.setuptools.packages.find]
-exclude = ["*docs/*", "*tests/*"]
+exclude = ["docs*", "tests*", "*.tests", "*.tests.*"]
 
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
 
 # tools
-[tool.black]
+[tool.ruff]
 line-length = 88
+target-version = "py311"
 
-[tool.isort]
-ensure_newline_before_comments = true
-force_grid_wrap = 0
-include_trailing_comma = true
-line_length = 88
-multi_line_output = 3
-profile = "black"
-use_parentheses = true
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E402"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 # https://github.com/mgedmin/check-manifest#configuration
 [tool.check-manifest]
@@ -97,12 +100,3 @@ ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
 show_error_codes = true
-
-# https://flake8.pycqa.org/en/latest/user/options.html
-[tool.flake8]
-max-line-length = 88
-ignore = "E203,E402,W291,W503"
-min-python-version = "3.10.0"
-per-file-ignores = [
-  "__init__.py:F401",
-]
