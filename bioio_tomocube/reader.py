@@ -189,7 +189,7 @@ class Reader(BaseReader):
         match = re.fullmatch(
             r"([A-Za-z]+)(\d+)", self._load_scene_info().well_position or ""
         )
-        return match.groups() if match else None
+        return (match[1], match[2]) if match else None
 
     @property
     def row(self) -> Optional[str]:
