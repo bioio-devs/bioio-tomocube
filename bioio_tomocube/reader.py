@@ -1,3 +1,4 @@
+import re
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import dask
@@ -26,6 +27,7 @@ class _SceneInfo(NamedTuple):
     pixel_sizes: types.PhysicalPixelSizes
     stage_x: Optional[float]
     stage_y: Optional[float]
+    well_position: Optional[str]
     tcf_metadata: Dict[str, Any]
 
 
@@ -118,6 +120,7 @@ class Reader(BaseReader):
                     ),
                     stage_x=attr(first, "PositionX"),
                     stage_y=attr(first, "PositionY"),
+                    well_position=attr(f["Info/MetaData/Common"], "WellPosition"),
                     tcf_metadata=meta,
                 )
                 if self._ome is None:
@@ -182,15 +185,53 @@ class Reader(BaseReader):
     def physical_pixel_sizes(self) -> types.PhysicalPixelSizes:
         return self._load_scene_info().pixel_sizes
 
+    def _well(self) -> Optional[Tuple[str, str]]:
+        match = re.fullmatch(
+            r"([A-Za-z]+)(\d+)", self._load_scene_info().well_position or ""
+        )
+        return match.groups() if match else None
+
+    @property
+    def row(self) -> Optional[str]:
+        """Well row letter from ``WellPosition`` (``C`` for ``C4``)."""
+        well = self._well()
+        return well[0] if well else None
+
+    @property
+    def column(self) -> Optional[str]:
+        """Well column number from ``WellPosition`` (``4`` for ``C4``)."""
+        well = self._well()
+        return well[1] if well else None
+
+    @property
+    def position_index(self) -> Optional[int]:
+        """Position number from the title suffix (``2`` for ``...T001P02``).
+
+        Not stored as a field; ``None`` for snapshots and ``TPnn`` timepoint files.
+        """
+        title = self._load_scene_info().tcf_metadata["root"].get("Title", "")
+        match = re.search(r"\.T\d+P(\d+)$", title)
+        return int(match.group(1)) if match else None
+
+    @property
+    def stage_position_x(self) -> Optional[float]:
+        """Stage X position of the first frame."""
+        return self._load_scene_info().stage_x
+
+    @property
+    def stage_position_y(self) -> Optional[float]:
+        """Stage Y position of the first frame."""
+        return self._load_scene_info().stage_y
+
     @property
     def standard_metadata(self) -> StandardMetadata:
         metadata = super().standard_metadata
-        info = self._load_scene_info()
-        metadata.stage_position_x = info.stage_x
-        metadata.stage_position_y = info.stage_y
+        metadata.column = self.column
+        metadata.position_index = self.position_index
+        metadata.row = self.row
+        metadata.stage_position_x = self.stage_position_x
+        metadata.stage_position_y = self.stage_position_y
         images = self.ome_metadata.images
         starts = [i.acquisition_date for i in images if i.acquisition_date]
         metadata.imaging_datetime = min(starts) if starts else None
-        magnification = info.tcf_metadata["info"].get("Device", {}).get("Magnification")
-        metadata.objective = f"{round(magnification)}x" if magnification else None
         return metadata

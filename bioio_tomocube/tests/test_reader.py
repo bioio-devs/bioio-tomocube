@@ -185,7 +185,7 @@ def test_ome_metadata() -> None:
     assert len(ome.images) == len(rdr.scenes) == 6
     objective = ome.instruments[0].objectives[0]
     assert objective.nominal_magnification == 40.0
-    assert objective.lens_na is None  # Info/Device NA is the condenser's
+    assert objective.lens_na == 0.68
     assert ome.experimenters[0].user_name == "Default"
 
     images = dict(zip(rdr.scenes, ome.images))

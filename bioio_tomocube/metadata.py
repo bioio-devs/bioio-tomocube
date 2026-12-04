@@ -120,13 +120,13 @@ def build_ome(f: h5py.File, scenes: Tuple[str, ...]) -> OME:
     refs: Dict[str, Any] = {}
     ome_kwargs: Dict[str, Any] = {}
 
-    # Info/Device "NA" is the condenser, not the objective, so only magnification.
-    magnification = (
-        attr(f["Info/Device"], "Magnification") if "Info/Device" in f else None
-    )
+    device = group_attrs(f["Info/Device"]) if "Info/Device" in f else {}
+    magnification = device.get("Magnification")
     if magnification is not None:
         objective = Objective(
-            id="Objective:0", nominal_magnification=float(magnification)
+            id="Objective:0",
+            nominal_magnification=float(magnification),
+            lens_na=device.get("NA"),
         )
         ome_kwargs["instruments"] = [
             Instrument(id="Instrument:0", objectives=[objective])
