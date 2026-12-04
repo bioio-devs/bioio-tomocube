@@ -12,7 +12,7 @@ from bioio_base.standard_metadata import StandardMetadata
 from fsspec.spec import AbstractFileSystem
 from ome_types.model import OME
 
-from bioio_tomocube.metadata import attr, build_ome, group_attrs
+from bioio_tomocube.metadata import attr, build_ome, frame_count, group_attrs
 
 ###############################################################################
 
@@ -111,7 +111,7 @@ class Reader(BaseReader):
                 if "/" in scene:
                     meta["channel"] = group_attrs(f[f"Data/{scene}"])
                 self._scene_info = _SceneInfo(
-                    n_frames=int(mod["DataCount"]),
+                    n_frames=frame_count(f[f"Data/{scene}"]),
                     spatial_shape=shape,
                     pixel_sizes=types.PhysicalPixelSizes(
                         *(float(r) if r is not None else None for r in res)

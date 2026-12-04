@@ -43,6 +43,11 @@ def attr(obj: Any, key: str) -> Any:
     return None if value is None else _plain(value)
 
 
+def frame_count(group: Any) -> int:
+    """Frames are the numbered children; DataCount is missing or wrong for FL scenes."""
+    return sum(key.isdigit() for key in group)
+
+
 def _frame_times(f: h5py.File, scene: str, n_frames: int) -> List[Optional[datetime]]:
     times: List[Optional[datetime]] = []
     for i in range(n_frames):
@@ -57,7 +62,7 @@ def _frame_times(f: h5py.File, scene: str, n_frames: int) -> List[Optional[datet
 def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> Image:
     modality = scene.split("/")[0]
     mod = group_attrs(f[f"Data/{modality}"])
-    n_frames = int(mod["DataCount"])
+    n_frames = frame_count(f[f"Data/{scene}"])
     times = _frame_times(f, scene, n_frames)
     t0 = next((t for t in times if t is not None), None)
 
@@ -75,7 +80,7 @@ def _build_image(f: h5py.File, scene: str, index: int, refs: Dict[str, Any]) -> 
     }
     if "/" in scene:  # fluorescence channel group carries wavelengths in µm
         channel = {k.lower(): v for k, v in group_attrs(f[f"Data/{scene}"]).items()}
-        channel_kwargs["name"] = scene.split("/")[1]
+        channel_kwargs["name"] = channel.get("channelname") or scene.split("/")[1]
         for key in ("excitation", "emission"):
             if channel.get(key):
                 channel_kwargs[f"{key}_wavelength"] = float(channel[key]) * 1000.0
