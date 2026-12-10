@@ -1,1 +1,2 @@
 exclude bioio_tomocube/tests/**
+prune docs
